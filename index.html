@@ -259,6 +259,7 @@
         <button onclick="startPractice('addition', 10)">Addition up to 10</button>
         <button onclick="startPractice('addition-1-20', 20)">Addition 1-20</button>
         <button onclick="startPractice('addition-10-20', 20)">Addition 10-20</button>
+        <button onclick="startPractice('addition', 30)">Addition up to 30</button>
         <button onclick="startPractice('addition-multiples', 100)">Addition Multiples of 10 (up to 100)</button>
         <button onclick="startPractice('multiples-5-10-addition', 200)">Addition by 5/10 (Multiples up to 200)</button>
         <button onclick="startPractice('multiples-5-10-subtraction', 200)">Subtraction by 5/10 (Multiples up to 200)</button>
@@ -289,6 +290,14 @@
         let allProblems = [];
         let currentMode = '';
         let currentMax = 0;
+        let recentProblems = []; // keys of the last few problems shown
+
+        // No problem may repeat within this many consecutive problems
+        const NO_REPEAT_SPAN = 5;
+
+        function problemKey([num1, num2, operator]) {
+            return `${num1}|${operator}|${num2}`;
+        }
 
         function generateProblems(operation, maxSum) {
             const problems = [];
@@ -484,6 +493,7 @@
             currentMax = maxNum;
             allProblems = generateProblems(operation, maxNum);
             problemCount = 0;
+            recentProblems = [];
 
             setFunMode(selectedTheme);
             
@@ -501,9 +511,16 @@
         }
 
         function generateProblem() {
-            // Pick uniformly from all possible problems
-            const randomIndex = Math.floor(Math.random() * allProblems.length);
-            const [num1, num2, operator] = allProblems[randomIndex];
+            // Pick uniformly from all possible problems, excluding any shown in the
+            // last NO_REPEAT_SPAN - 1 problems (capped so small sets never run dry)
+            const uniqueCount = new Set(allProblems.map(problemKey)).size;
+            const blocked = Math.min(NO_REPEAT_SPAN - 1, uniqueCount - 1);
+            const recent = new Set(blocked > 0 ? recentProblems.slice(-blocked) : []);
+            const candidates = allProblems.filter(p => !recent.has(problemKey(p)));
+            const picked = candidates[Math.floor(Math.random() * candidates.length)];
+            const [num1, num2, operator] = picked;
+            recentProblems.push(problemKey(picked));
+            if (recentProblems.length > NO_REPEAT_SPAN) recentProblems.shift();
 
             // Increment and display counter
             problemCount++;
